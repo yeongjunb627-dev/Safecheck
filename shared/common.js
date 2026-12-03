@@ -1,6 +1,8 @@
 // 세이프체크 공통 상수와 도구 (사용자 앱 · 관리자 앱 공용)
 (function () {
-  const FACILITIES = ['어린이집', '노인복지시설', '장애인복지시설', '전통시장', '지하보도', '육교', '교량', '기타'];
+  // 사용자 앱의 시설·민원 유형 (user/index.html 의 TYPES 와 이름을 맞춰 둡니다)
+  const FACILITIES = ['어린이집', '노인복지시설', '장애인복지시설', '지역아동센터', '전통시장', '소규모 교량', '육교·지하보도', '옹벽·절토사면',
+    '불법 주정차', '도로 시설물 파손', '쓰레기 무단투기', '가로등 고장', '불법 현수막·광고물'];
   const CHECKS = [
     { id: 1, category: '가설울타리', label: '가설울타리가 기울어져 있거나 파손되어 있다', score: 3 },
     { id: 2, category: '가설울타리', label: '공사장 내부로 쉽게 들어갈 수 있는 틈이 있다', score: 3 },
@@ -17,10 +19,11 @@
   const MAX_SCORE = CHECKS.reduce((a, c) => a + c.score, 0);
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const level = n => n >= 7 ? '긴급 신고 권장' : n >= 4 ? '위험' : n >= 1 ? '주의' : '미선택';
-  const levelShort = n => n >= 7 ? '긴급' : n >= 4 ? '위험' : n >= 1 ? '주의' : '-';
-  const levelClass = n => n >= 7 ? 'lv3' : n >= 4 ? 'lv2' : n >= 1 ? 'lv1' : '';
-  const levelColor = n => n >= 7 ? '#dc2626' : n >= 4 ? '#d97706' : '#2563eb';
+  // 위험 점수: 점검 항목 중 가장 높은 점수 (1 양호 ~ 5 매우 위험)
+  const level = n => n >= 5 ? '긴급 확인 권장' : n == 4 ? '확인 필요' : n == 3 ? '주의' : n > 0 ? '기타' : '미선택';
+  const levelShort = n => n >= 5 ? '긴급' : n == 4 ? '확인 필요' : n == 3 ? '주의' : n > 0 ? '경미' : '-';
+  const levelClass = n => n >= 5 ? 'lv3' : n == 4 ? 'lv2' : n == 3 ? 'lv1' : 'lv0';
+  const levelColor = n => n >= 5 ? '#dc2626' : n == 4 ? '#ea580c' : n == 3 ? '#eab308' : '#16a34a';
 
   function fmt(v) {
     const d = new Date(v);
@@ -69,6 +72,7 @@
     'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
   function reportText(r) {
+    if (r.draft) return r.draft;
     const list = (r.labels && r.labels.length) ? r.labels.map(l => '- ' + l).join('\n') : '- 선택된 위험요소 없음';
     const hasLoc = r.lat != null && r.lng != null;
     return `${r.facility || '해당 시설'} 인근 공사현장에서 시민이 확인 가능한 위험요소가 발견되었습니다.

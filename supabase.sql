@@ -10,7 +10,7 @@ create table if not exists public.reports (
   address        text check (char_length(address) <= 300),
   lat            double precision check (lat between -90 and 90),
   lng            double precision check (lng between -180 and 180),
-  loc_source     text check (loc_source in ('gps','map','admin','address')),
+  loc_source     text,
   checked        int[]  not null default '{}',
   labels         text[] not null default '{}',
   score          int    not null default 0 check (score between 0 and 100),
@@ -22,6 +22,18 @@ create table if not exists public.reports (
   admin_note     text
 );
 create index if not exists reports_created_at_idx on public.reports (created_at desc);
+
+-- 사용자 앱(AI 점검) 확장 필드 — 예전 버전으로 만든 테이블에도 추가됩니다
+alter table public.reports add column if not exists detail     text check (char_length(detail) <= 300);
+alter table public.reports add column if not exists group_name text check (char_length(group_name) <= 20);
+alter table public.reports add column if not exists dept       text check (char_length(dept) <= 60);
+alter table public.reports add column if not exists summary    text check (char_length(summary) <= 2000);
+alter table public.reports add column if not exists items      jsonb not null default '[]'::jsonb;
+alter table public.reports add column if not exists qa         jsonb not null default '[]'::jsonb;
+alter table public.reports add column if not exists ai_used    text check (char_length(ai_used) <= 40);
+alter table public.reports add column if not exists draft      text check (char_length(draft) <= 8000);
+alter table public.reports drop constraint if exists reports_loc_source_check;
+alter table public.reports add constraint reports_loc_source_check check (loc_source in ('gps','map','admin','address','ip'));
 
 -- 2) 관리자 목록 -----------------------------------------------------------------
 create table if not exists public.admins (

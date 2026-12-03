@@ -66,7 +66,7 @@
       if (!['전체', '처리중'].includes(F.state) && r.status !== F.state) return false;
       if (F.lv !== '전체' && levelShort(r.score) !== F.lv) return false;
       if (F.fac !== '전체' && r.facility !== F.fac) return false;
-      if (q && !`${r.address} ${r.memo} ${r.facility} ${r.labels.join(' ')} ${r.admin_note}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.address} ${r.detail} ${r.memo} ${r.facility} ${r.dept} ${r.summary} ${r.labels.join(' ')} ${r.admin_note}`.toLowerCase().includes(q)) return false;
       return true;
     });
     const t = r => new Date(r.created_at).getTime() || 0;
@@ -88,16 +88,16 @@
 
   function renderKpis() {
     const c = s => reports.filter(r => r.status === s).length;
-    const urgent = reports.filter(r => r.score >= 7 && !['완료', '반려'].includes(r.status)).length;
+    const urgent = reports.filter(r => r.score >= 5 && !['완료', '반려'].includes(r.status)).length;
     const k = (key, label, v, cls = '') => `<button class="kpi ${cls} ${F.state === key && F.lv === '전체' ? 'on' : ''}" data-kpi="${key}"><span>${label}</span><b>${v}</b></button>`;
     $('kpis').innerHTML = k('전체', '전체 신고', reports.length) + k('접수', '신규 접수', c('접수')) +
       k('처리중', '처리 중', c('검토중') + c('조치요청')) + k('완료', '완료', c('완료')) +
-      `<button class="kpi urgent ${F.lv === '긴급' ? 'on' : ''}" data-kpi="urgent"><span>미처리 긴급</span><b>${urgent}</b></button>`;
+      `<button class="kpi urgent ${F.lv === '긴급' ? 'on' : ''}" data-kpi="urgent"><span>미처리 긴급(5점)</span><b>${urgent}</b></button>`;
   }
   function renderFilters() {
     const opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
     $('f-state').innerHTML = opt(['전체', '처리중', ...STATES], F.state);
-    $('f-lv').innerHTML = opt(['전체', '긴급', '위험', '주의'], F.lv);
+    $('f-lv').innerHTML = opt(['전체', '긴급', '확인 필요', '주의', '경미'], F.lv);
     $('f-fac').innerHTML = opt(['전체', ...FACILITIES], F.fac);
     $('f-sort').value = F.sort;
   }
@@ -108,28 +108,33 @@
     if (!list.length) return `<div class="empty">${reports.length ? '조건에 맞는 신고가 없습니다.' : '아직 접수된 신고가 없습니다.<br>사용자 앱에서 신고를 접수하면 여기와 지도에 바로 나타납니다.'}</div>`;
     return `<div class="list-head"><span>${list.length}건</span><button class="btn sm" data-act="csv">CSV 내보내기</button></div>` +
       list.map(r => `<button class="ritem ${levelClass(r.score)}" data-rid="${esc(r.id)}">
-        <b>${esc(r.facility || '시설 미선택')} · ${esc(r.address || '주소 미입력')}</b><span class="badge st-${esc(r.status)}">${esc(r.status)}</span>
-        <small>${fmt(r.created_at)} · 위험요소 ${r.labels.length}건 · 사진 ${r.photo_count}장 ${hasLoc(r) ? '' : '· <span class="nol">위치 없음</span>'}</small>
+        <b>${esc(r.facility || '유형 미선택')} · ${esc(r.address || '주소 미입력')}${r.detail ? ' ' + esc(r.detail) : ''}</b><span class="badge st-${esc(r.status)}">${esc(r.status)}</span>
+        <small>${fmt(r.created_at)} · 점검항목 ${(r.items.length || r.labels.length)}건 · 사진 ${r.photo_count}장 ${hasLoc(r) ? '' : '· <span class="nol">위치 없음</span>'}</small>
         <span class="lvb ${levelClass(r.score)}">${levelShort(r.score)} ${r.score}점</span></button>`).join('');
   }
 
   function renderDetail(r) {
     const note = noteDraft[r.id] ?? r.admin_note;
     const hist = (r.status_history || []).slice(-10).reverse();
-    const src = { gps: 'GPS', map: '신고자 지도 선택', admin: '관리자 지정', address: '주소 검색' }[r.loc_source] || '';
+    const src = { gps: 'GPS', map: '신고자 직접 입력', admin: '관리자 지정', address: '주소 검색', ip: '인터넷 접속 위치 · 수 km 오차 가능' }[r.loc_source] || '';
     const kakao = hasLoc(r) ? `https://map.kakao.com/link/map/${encodeURIComponent((r.facility || '신고') + ' 위치')},${r.lat},${r.lng}` : '';
     const naver = hasLoc(r) ? `https://map.naver.com/p?c=${r.lng},${r.lat},18,0,0,0,dh` : '';
     return `<div class="detail">
       <button class="back" data-act="back">← 목록으로</button>
-      <h2>${esc(r.facility || '시설 미선택')} 인근 공사현장</h2>
+      <h2>${esc(r.facility || '유형 미선택')} 신고</h2>
       <span class="badge st-${esc(r.status)}">${esc(r.status)}</span> <span class="lvb ${levelClass(r.score)}">${esc(level(r.score))} · ${r.score}점</span>
       <dl class="dl">
         <dt>접수일시</dt><dd>${fmt(r.created_at)}</dd>
+        <dt>분류</dt><dd>${esc(r.group_name ? r.group_name + ' · ' : '')}${esc(r.facility || '미선택')}${r.dept ? ' → ' + esc(r.dept) : ''}</dd>
         <dt>주소</dt><dd>${esc(r.address || '주소 미입력')}</dd>
+        ${r.detail ? `<dt>상세 위치</dt><dd>${esc(r.detail)}</dd>` : ''}
         <dt>좌표</dt><dd>${hasLoc(r) ? `${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}${src ? ` (${esc(src)})` : ''}<br><a href="${kakao}" target="_blank" rel="noopener">카카오맵</a> · <a href="${naver}" target="_blank" rel="noopener">네이버지도</a>` : '위치 없음'}</dd>
-        <dt>위험요소</dt><dd>${r.labels.length ? `<ul class="items">${r.labels.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '없음'}</dd>
-        <dt>메모</dt><dd>${esc(r.memo || '없음')}</dd>
+        <dt>시민 설명</dt><dd>${esc(r.memo || '없음')}</dd>
+        ${r.summary ? `<dt>AI 요약</dt><dd>${esc(r.summary)}${r.ai_used ? ` <small style="color:var(--muted)">(${esc(r.ai_used)})</small>` : ''}</dd>` : ''}
       </dl>
+      ${r.items.length ? `<h3>AI 체크리스트</h3><table class="ck"><tr><th>점검 내용</th><th>점수</th></tr>${r.items.map(i => `<tr><td>${esc(i.text)}${i.reason ? `<small>${esc(i.reason)}</small>` : ''}</td><td><span class="sc s${i.score}">${i.score}점</span></td></tr>`).join('')}</table>`
+        : r.labels.length ? `<h3>위험요소</h3><ul class="items">${r.labels.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+      ${r.qa.length ? `<h3>AI 질문과 시민 답변</h3><ul class="items">${r.qa.map(x => `<li>${esc(x.q)}<br><b>${esc(x.a || '답변 없음')}</b></li>`).join('')}</ul>` : ''}
       <div class="row-btns">
         <button class="btn sm" data-act="pick">${hasLoc(r) ? '지도에서 위치 수정' : '지도에서 위치 지정'}</button>
         ${r.address ? `<button class="btn sm" data-act="geocode">주소로 위치 찾기</button>` : ''}
@@ -216,9 +221,9 @@
 
   function exportCSV() {
     const rows = filtered();
-    const head = ['접수일시', '상태', '위험도', '점수', '시설', '주소', '위도', '경도', '위험요소', '메모', '사진수', '관리자메모'];
+    const head = ['접수일시', '상태', '위험도', '점수', '분류', '유형', '이관부서', '주소', '상세위치', '위도', '경도', '점검항목', 'AI요약', '시민설명', '사진수', '관리자메모'];
     const q = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const csv = '﻿' + [head, ...rows.map(r => [fmt(r.created_at), r.status, level(r.score), r.score, r.facility, r.address, r.lat ?? '', r.lng ?? '', r.labels.join(' / '), r.memo, r.photo_count, r.admin_note])]
+    const csv = '﻿' + [head, ...rows.map(r => [fmt(r.created_at), r.status, level(r.score), r.score, r.group_name, r.facility, r.dept, r.address, r.detail, r.lat ?? '', r.lng ?? '', (r.items.length ? r.items.map(i => `${i.text}(${i.score}점)`) : r.labels).join(' / '), r.summary, r.memo, r.photo_count, r.admin_note])]
       .map(a => a.map(q).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

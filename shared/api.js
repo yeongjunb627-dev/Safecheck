@@ -24,7 +24,16 @@
     photo_count: Number(r.photo_count) || 0,
     status: STATES.includes(r.status) ? r.status : '접수',
     status_history: Array.isArray(r.status_history) ? r.status_history : [],
-    admin_note: String(r.admin_note || '')
+    admin_note: String(r.admin_note || ''),
+    // 사용자 앱(AI 점검) 확장 필드
+    detail: String(r.detail || ''),
+    group_name: String(r.group_name || ''),
+    dept: String(r.dept || ''),
+    summary: String(r.summary || ''),
+    items: Array.isArray(r.items) ? r.items.filter(i => i && typeof i === 'object').map(i => ({ text: String(i.text || ''), score: Math.min(5, Math.max(1, parseInt(i.score) || 1)), reason: String(i.reason || '') })) : [],
+    qa: Array.isArray(r.qa) ? r.qa.filter(x => x && typeof x === 'object').map(x => ({ q: String(x.q || ''), a: String(x.a || '') })) : [],
+    ai_used: String(r.ai_used || ''),
+    draft: String(r.draft || '')
   });
 
   /* ================= 데모 모드 ================= */
@@ -71,20 +80,27 @@
       return () => { window.removeEventListener('sc-demo-change', h); clearInterval(t); };
     },
     async seedDemo() {
-      // 지도 확인용 예시 데이터 (진주시 가좌동 일대, 실제 신고 아님)
+      // 지도 확인용 예시 데이터 (진주시 일대, 실제 신고 아님)
       const base = [
-        { f: '어린이집', a: '[예시] 진주시 가좌동 ○○어린이집 정문 앞', lat: 35.1531, lng: 128.0952, c: [3, 6], m: '등원 시간에 공사 차량이 보도를 가로질러 진입합니다.' },
-        { f: '전통시장', a: '[예시] 진주중앙시장 인근 상가 리모델링 현장', lat: 35.1922, lng: 128.0846, c: [8, 9], m: '시장 통로 옆에 파이프가 쌓여 있습니다.' },
-        { f: '노인복지시설', a: '[예시] 진주시 하대동 ○○경로당 옆 신축 현장', lat: 35.1880, lng: 128.1150, c: [1, 10], m: '' },
-        { f: '육교', a: '[예시] 진주시 칠암동 육교 보수공사 구간', lat: 35.1806, lng: 128.0925, c: [4, 5, 7], m: '방진막이 찢어져 바람에 날립니다.' },
-        { f: '장애인복지시설', a: '[예시] 진주시 상대동 ○○복지관 맞은편', lat: null, lng: null, c: [2], m: 'GPS 없이 주소만 입력된 예시입니다.' }
+        { f: '어린이집', g: '시설', d: '보육 담당 부서', a: '[예시] 진주시 가좌동 ○○어린이집', dt: '정문 계단 옆', lat: 35.1531, lng: 128.0952,
+          m: '정문 계단 난간이 흔들리고 손잡이 고정 볼트가 빠져 있습니다.', it: [['계단·난간 파손 여부 확인', 4, '난간 흔들림과 볼트 탈락이 설명에 있습니다.'], ['균열 여부 확인', 2, '관련 내용이 없습니다.']] },
+        { f: '전통시장', g: '시설', d: '시장 관리 담당 부서', a: '[예시] 진주중앙시장', dt: '중앙 통로 아케이드', lat: 35.1922, lng: 128.0846,
+          m: '아케이드 철골에 녹이 심하고 비가 오면 지붕에서 물이 샙니다.', it: [['철골 부식·단면손실 여부 확인', 4, '녹이 심하다는 설명이 있습니다.'], ['내부 누수 여부 확인', 3, '누수 설명이 있습니다.']] },
+        { f: '옹벽·절토사면', g: '시설', d: '방재·도로 관리 부서', a: '[예시] 진주시 하대동 주택가 옹벽', dt: '골목 끝', lat: 35.1880, lng: 128.1150,
+          m: '옹벽이 배부름처럼 튀어나오고 아래로 토사가 흘러내립니다.', it: [['배부름·기울어짐 여부 확인', 5, '배부름과 토사 유출이 함께 보입니다.'], ['토사 유출 여부 확인', 5, '토사가 흘러내린다는 설명이 있습니다.']] },
+        { f: '육교·지하보도', g: '시설', d: '도로·시설물 관리 부서', a: '[예시] 진주시 칠암동 육교', dt: '남쪽 계단', lat: 35.1806, lng: 128.0925,
+          m: '계단 모서리가 깨져 철근이 보입니다.', it: [['철근 노출 여부 확인', 4, '철근이 보인다는 설명이 있습니다.'], ['바닥·계단 균열 여부 확인', 3, '모서리 파손이 있습니다.']] },
+        { f: '가로등 고장', g: '생활', d: '가로등 관리 부서', a: '[예시] 진주시 상대동 ○○로', dt: '버스정류장 앞', lat: null, lng: null,
+          m: '가로등이 며칠째 꺼져 있습니다. (GPS 없이 주소만 입력된 예시)', it: [['점등 불량 여부 확인', 3, '꺼져 있다는 설명이 있습니다.']] }
       ];
       const list = demoRead(); const now = Date.now();
       base.forEach((b, i) => {
-        const checks = window.SC.CHECKS.filter(c => b.c.includes(c.id));
+        const items = b.it.map(x => ({ text: x[0], score: x[1], reason: x[2] }));
+        const score = Math.max(...items.map(x => x.score));
         const t = new Date(now - (i + 1) * 3600e3 * 5).toISOString();
-        list.push({ id: window.SC.uuid(), created_at: t, updated_at: t, facility: b.f, address: b.a, lat: b.lat, lng: b.lng, loc_source: b.lat ? 'gps' : null,
-          checked: b.c, labels: checks.map(c => c.label), score: checks.reduce((s, c) => s + c.score, 0), memo: b.m, photo_paths: [], photo_count: 0,
+        list.push({ id: window.SC.uuid(), created_at: t, updated_at: t, facility: b.f, group_name: b.g, dept: b.d, address: b.a, detail: b.dt,
+          lat: b.lat, lng: b.lng, loc_source: b.lat ? 'gps' : null, checked: [], labels: items.map(x => x.text), items, qa: [],
+          score, summary: b.f + ' 관련 예시 신고입니다.', memo: b.m, ai_used: '예시', photo_paths: [], photo_count: 0,
           status: i === 3 ? '검토중' : '접수', status_history: i === 3 ? [{ state: '검토중', at: t }] : [], admin_note: '' });
       });
       demoWrite(list);

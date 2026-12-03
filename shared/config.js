@@ -17,5 +17,14 @@ window.SAFECHECK_CONFIG = {
   DEFAULT_ZOOM: 7,
 
   // 사진 업로드 전 축소할 최대 변 길이(px)
-  PHOTO_MAX_SIDE: 1600
+  PHOTO_MAX_SIDE: 1600,
+
+  // ---- 사용자 앱 AI 설정 (비우면 키워드 기반 기본 규칙으로 동작) ----
+  // 주의: 여기 넣은 키는 웹페이지를 여는 누구나 볼 수 있습니다.
+  //       공개 저장소에 올릴 때는 사용량 한도를 건 전용 키만 쓰세요.
+  HF_TOKEN: '',                          // 허깅페이스 토큰 (Inference Providers 호출 권한만)
+  HF_MODEL: 'Qwen/Qwen2.5-7B-Instruct',  // Inference Providers에서 제공되는 모델로 교체 가능
+  GEMINI_KEY: '',                        // 선택: 허깅페이스 대안 (사진도 함께 분석)
+  GEMINI_MODEL: 'gemini-3.5-flash-lite', // AI Studio에서 현재 사용 가능한 모델명으로 교체
+  NAVER_KEY: ''                          // 선택: 네이버 클라우드 지도 Client ID. 비우면 OpenStreetMap
 };
