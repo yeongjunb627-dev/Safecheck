@@ -1,0 +1,12 @@
+{
+  "name": "세이프체크",
+  "short_name": "세이프체크",
+  "description": "취약시설 주변 건설현장 위험요소 시민 신고",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "lang": "ko",
+  "icons": [{ "src": "../shared/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

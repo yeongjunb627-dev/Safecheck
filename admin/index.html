@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2a6b" />
+  <meta name="robots" content="noindex" />
+  <title>세이프체크 관리자</title>
+  <link rel="icon" href="../shared/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="a-head">
+    <div>
+      <h1>세이프체크 관리자</h1>
+      <p id="head-sub">시민 신고 접수 · 처리 · 위치 현황</p>
+    </div>
+    <div class="head-right" id="head-right"></div>
+  </header>
+
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <h2>관리자 로그인</h2>
+      <p>관리자로 등록된 계정만 신고 내용을 볼 수 있습니다.</p>
+      <label>이메일<input id="login-email" type="email" autocomplete="username" required /></label>
+      <label>비밀번호<input id="login-pw" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" class="btn go">로그인</button>
+      <p class="err" id="login-err" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="main" class="a-body" hidden>
+    <div id="notice"></div>
+    <div id="kpis" class="kpis"></div>
+    <div id="filters" class="filters">
+      <input id="f-q" type="search" placeholder="주소·메모·항목 검색" aria-label="검색" />
+      <select id="f-state" aria-label="처리 상태"></select>
+      <select id="f-lv" aria-label="위험도"></select>
+      <select id="f-fac" aria-label="시설 유형"></select>
+      <select id="f-sort" aria-label="정렬">
+        <option value="new">최신순</option><option value="score">위험점수순</option><option value="old">오래된순</option>
+      </select>
+    </div>
+    <div class="a-grid">
+      <section class="map-card">
+        <div id="map" aria-label="신고 위치 지도"></div>
+        <div class="map-bar">
+          <span class="legend"><i style="background:#dc2626"></i>긴급 <i style="background:#d97706"></i>위험 <i style="background:#2563eb"></i>주의</span>
+          <span id="noloc"></span>
+          <button class="btn sm" id="fit-btn">전체 보기</button>
+        </div>
+        <div id="pick-banner" class="pick-banner" hidden>지도를 눌러 이 신고의 위치를 지정하세요. <button class="btn sm" id="pick-cancel">취소</button></div>
+      </section>
+      <section id="panel" class="panel"></section>
+    </div>
+  </main>
+
+  <script src="../shared/vendor/leaflet/leaflet.js"></script>
+  <script src="../shared/vendor/supabase.js"></script>
+  <script src="../shared/config.js"></script>
+  <script src="../shared/common.js"></script>
+  <script src="../shared/api.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
